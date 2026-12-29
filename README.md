@@ -30,17 +30,19 @@
 - **پایش و هشدار** — وضعیت API هر حساب هر پنج دقیقه بررسی می‌شود. پس از سه خطای متوالی و هنگام برقراری مجدد ارتباط، مالک پیام دریافت می‌کند.
 - **هزینه و سهمیه** — هزینهٔ ماه جاری حساب تا پایان روز قبل را ببینید و هشدار بودجه تنظیم کنید. بخش سهمیه، مقادیر پیش‌فرض و اعمال‌شدهٔ vCPU در EC2 را جدا از ظرفیت Lightsail نمایش می‌دهد.
 
-### شروع به کار
+### نصب با یک دستور
 
-روی یک میزبان مستقل Ubuntu یا Debian، توکن ربات تلگرام، شناسهٔ عددی مالک و کلیدهای کاربر IAM را آماده کنید. در پوشهٔ پروژه دستور زیر را اجرا کنید، مراحل نصب را کامل کنید و در گفت‌وگوی خصوصی ربات دستور <code>/start</code> را بفرستید.
+روی سرور Ubuntu یا Debian در ترمینال Bash با کاربر root و با دسترسی به curl و tar اجرا کنید. نصب‌کننده کد را در پوشهٔ <code>~/lightsail</code> قرار می‌دهد. اگر این مسیر وجود داشته باشد، بدون تغییر فایل‌ها متوقف می‌شود.
 
 </div>
 
 ```bash
-sh install.sh
+bash <(curl -fsSL https://raw.githubusercontent.com/Sadeqesi8/AWS-Lightsail-Bot/main/bootstrap.sh)
 ```
 
 <div dir="rtl">
+
+توکن ربات، شناسهٔ عددی مالک و اطلاعات AWS را فقط در ترمینال وارد کنید. بعد از نصب، در تلگرام <code>/start</code> و برای مدیریت روی سرور <code>awsbot</code> را اجرا کنید.
 
 [راهنمای کامل نصب، تنظیم دسترسی‌ها و مدیریت ربات](GUIDE.fa.md) · [نمونهٔ مجوزهای IAM](iam.json)
 
@@ -66,12 +68,12 @@ Run this bot on your own host to manage Linux instances across multiple AWS Ligh
 - **Monitoring** — Check API access every five minutes. Notify the owner after three consecutive failures and again when access recovers.
 - **Costs and quotas** — View account spending through yesterday, configure budget alerts and compare default and applied EC2 vCPU quotas. EC2 quotas do not indicate available Lightsail capacity.
 
-### Quick start
+### One-command installation
 
-Use a separate Ubuntu or Debian host with sudo or root access. Have your Telegram bot token, numeric owner ID and AWS IAM credentials ready. Review the [sample IAM policy](iam.json), then run the installer from the project directory.
+Run this in an interactive Bash terminal as root on Ubuntu or Debian with curl and tar installed. The [installer](bootstrap.sh) downloads the main branch into `~/lightsail` and stops if the path already exists. Review the [sample IAM policy](iam.json) and prepare your bot token, numeric owner ID and IAM credentials.
 
 ```bash
-sh install.sh
+bash <(curl -fsSL https://raw.githubusercontent.com/Sadeqesi8/AWS-Lightsail-Bot/main/bootstrap.sh)
 ```
 
 Follow the prompts, send `/start` in a private chat with the bot and run `awsbot` on the host to manage accounts. See the [Persian operations guide](GUIDE.fa.md) for configuration and troubleshooting.
