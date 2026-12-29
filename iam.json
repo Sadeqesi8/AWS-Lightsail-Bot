@@ -1,0 +1,28 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["servicequotas:GetAWSDefaultServiceQuota", "servicequotas:GetServiceQuota"],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lightsail:GetRegions", "lightsail:GetBlueprints", "lightsail:GetBundles",
+        "lightsail:GetInstances", "lightsail:GetInstance", "lightsail:GetInstanceAccessDetails", "lightsail:CreateInstances",
+        "lightsail:StartInstance", "lightsail:StopInstance", "lightsail:RebootInstance",
+        "lightsail:GetKeyPairs", "lightsail:CreateKeyPair",
+        "lightsail:GetInstancePortStates", "lightsail:OpenInstancePublicPorts",
+        "lightsail:CloseInstancePublicPorts", "lightsail:GetInstanceMetricData",
+        "lightsail:CreateInstanceSnapshot", "lightsail:DeleteInstance"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "ce:GetCostAndUsage",
+      "Resource": "*"
+    }
+  ]
+}

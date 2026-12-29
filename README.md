@@ -1,2 +1,84 @@
-# AWS-Lightsail-Bot
-Manage multiple AWS Lightsail accounts from Telegram. Launch servers, manage SSH and firewalls, and track costs and API health. | مدیریت چند حساب AWS Lightsail در تلگرام، ساخت و کنترل سرورها، مدیریت SSH و فایروال، پایش هزینه و سلامت API
+<p align="center">
+  <img src="assets/logo.webp" width="112" alt="AWS Lightsail Bot logo">
+</p>
+
+<h1 align="center">AWS Lightsail Bot</h1>
+
+<p align="center">
+  <a href="#fa">فارسی</a> · <a href="#en">English</a> · <a href="GUIDE.fa.md">راهنمای نصب و مدیریت</a>
+</p>
+
+<p align="center">
+  <img src="assets/banner.webp" width="860" alt="مدیریت حساب AWS Lightsail در تلگرام با استفاده از API">
+</p>
+
+<a id="fa"></a>
+
+<div dir="rtl">
+
+## مدیریت AWS Lightsail در تلگرام
+
+با این ربات می‌توانید از داخل یک گفت‌وگوی خصوصی تلگرام، سرورهای لینوکسی چند حساب AWS Lightsail را مدیریت کنید. برای هر حساب یک نام دلخواه انتخاب کنید، سرورهای روشن و خاموش را ببینید و با انتخاب نام هر سرور به مشخصات و ابزارهای مدیریت آن برسید. ربات روی میزبان خودتان اجرا می‌شود و از طریق API به AWS وصل می‌شود.
+
+### امکانات
+
+- **حساب‌ها و مدیران** — برای هر مدیر مشخص کنید به کدام حساب‌ها دسترسی دارد و چه عملیاتی می‌تواند انجام دهد.
+- **ساخت سرور** — ریجن، ناحیهٔ دسترسی، سیستم‌عامل، پلن و نوع شبکه را انتخاب کنید. برای ساخت مجدد با تنظیمات مشابه، قالب ذخیره کنید.
+- **مدیریت سرور** — سرور را روشن، خاموش، ری‌استارت یا حذف کنید، اسنپ‌شات بگیرید و مشخصات پردازنده، حافظه، دیسک و آدرس‌های IP را ببینید.
+- **شبکه و فایروال** — قوانین ورودی IPv4 و IPv6 را مدیریت کنید. برای تغییر IP عمومی پویا، ربات سرور را متوقف و دوباره روشن می‌کند. این کار اتصال را موقتاً قطع می‌کند.
+- **ورود SSH** — کلید بسازید یا برای سرورهای استاندارد Ubuntu ورود با رمز را انتخاب کنید. ربات رمز را به‌صورت اسپویلر در پیام خصوصی مالک می‌فرستد.
+- **پایش و هشدار** — وضعیت API هر حساب هر پنج دقیقه بررسی می‌شود. پس از سه خطای متوالی و هنگام برقراری مجدد ارتباط، مالک پیام دریافت می‌کند.
+- **هزینه و سهمیه** — هزینهٔ ماه جاری حساب تا پایان روز قبل را ببینید و هشدار بودجه تنظیم کنید. بخش سهمیه، مقادیر پیش‌فرض و اعمال‌شدهٔ vCPU در EC2 را جدا از ظرفیت Lightsail نمایش می‌دهد.
+
+### شروع به کار
+
+روی یک میزبان مستقل Ubuntu یا Debian، توکن ربات تلگرام، شناسهٔ عددی مالک و کلیدهای کاربر IAM را آماده کنید. در پوشهٔ پروژه دستور زیر را اجرا کنید، مراحل نصب را کامل کنید و در گفت‌وگوی خصوصی ربات دستور <code>/start</code> را بفرستید.
+
+</div>
+
+```bash
+sh install.sh
+```
+
+<div dir="rtl">
+
+[راهنمای کامل نصب، تنظیم دسترسی‌ها و مدیریت ربات](GUIDE.fa.md) · [نمونهٔ مجوزهای IAM](iam.json)
+
+**حریم خصوصی** — کلیدهای خصوصی جدید بدون رمز فایل ارسال می‌شوند. اسپویلر تلگرام فقط متن را پنهان می‌کند. اطلاعات ورود را در جای امن نگه دارید و پوشه‌های تنظیمات و داده‌ها را در گیت‌هاب منتشر نکنید.
+
+</div>
+
+---
+
+<a id="en"></a>
+
+## Manage AWS Lightsail from Telegram
+
+Run this bot on your own host to manage Linux instances across multiple AWS Lightsail accounts through the AWS API. Give each account a short name, open it in a private Telegram chat, and select an instance to view its details or manage it. The bot interface is in Persian.
+
+### Features
+
+- **Accounts and permissions** — Choose which accounts each Telegram administrator can access and which actions they can perform.
+- **Instance creation** — Select a region, Availability Zone, OS image, plan and network type. Save common settings as reusable launch templates.
+- **Server management** — Start, stop, reboot or delete instances, create snapshots and inspect CPU, memory, storage and IP addresses.
+- **Networking** — Manage inbound IPv4 and IPv6 rules. Refresh a dynamic public IP with a stop and start cycle that briefly interrupts connectivity.
+- **SSH access** — Generate SSH keys or configure password login on supported Ubuntu images. The owner receives each generated password in a private Telegram message with spoiler formatting.
+- **Monitoring** — Check API access every five minutes. Notify the owner after three consecutive failures and again when access recovers.
+- **Costs and quotas** — View account spending through yesterday, configure budget alerts and compare default and applied EC2 vCPU quotas. EC2 quotas do not indicate available Lightsail capacity.
+
+### Quick start
+
+Use a separate Ubuntu or Debian host with sudo or root access. Have your Telegram bot token, numeric owner ID and AWS IAM credentials ready. Review the [sample IAM policy](iam.json), then run the installer from the project directory.
+
+```bash
+sh install.sh
+```
+
+Follow the prompts, send `/start` in a private chat with the bot and run `awsbot` on the host to manage accounts. See the [Persian operations guide](GUIDE.fa.md) for configuration and troubleshooting.
+
+**Credential handling** — New private key files have no passphrase. Telegram spoilers only hide text visually. Store credentials securely and keep `config/`, `data/` and private keys out of Git.
+
+---
+
+<p align="center" dir="rtl">این پروژه به‌طور کامل با <b dir="ltr">ChatGPT astr6.3</b> توسعه داده شده است.</p>
+<p align="center">This project was developed entirely with <b>ChatGPT astr6.3</b>.</p>

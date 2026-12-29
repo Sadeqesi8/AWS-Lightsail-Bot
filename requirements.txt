@@ -1,0 +1,6 @@
+boto3==1.45.8
+pyTelegramBotAPI==4.38.0
+cryptography==50.0.0
+requests==2.34.2
+paramiko==5.1.0
+pyzipper==0.4.0

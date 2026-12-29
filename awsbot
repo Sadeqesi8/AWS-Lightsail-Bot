@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Host-side management for the Lightsail Telegram bot."""
+from identity import IdentityError, resolve
+import configparser
+import fcntl
+import getpass
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+LINK = (Path('/usr/local/bin') if os.getuid()==0 else Path.home()/'.local/bin')/'awsbot'
+CONFIG = Path('config')
+MENU = """
+  AWSBOT  |  Lightsail Manager
+  -----------------------------
+  1  Install / rebuild bot
+  2  Add new AWS account
+  3  List AWS accounts
+  4  Remove account from bot
+  5  Replace AWS API keys
+  6  Check AWS identity & regions
+  7  Bot status
+  8  Start bot
+  9  Stop bot
+ 10  Restart bot
+ 11  View last 80 log lines
+ 12  Change Telegram bot token
+ 13  Set instance limit per account per region
+ 14  Uninstall service & shortcut
+  0  Exit
+"""
+
+def link():
+    LINK.parent.mkdir(parents=True,exist_ok=True)
+    if LINK.is_symlink() and LINK.resolve()==ROOT/'awsbot':
+        return
+    LINK.symlink_to(ROOT/'awsbot')
+    print('Shortcut:',LINK)
+
+def compose(*args,capture=False):
+    return subprocess.run(['docker','compose',*args],check=True,
+                          stdout=subprocess.PIPE if capture else None,text=True).stdout
+
+def read(name):
+    obj=configparser.ConfigParser(interpolation=None)
+    with (CONFIG/name).open() as f:
+        obj.read_file(f)
+    return obj
+
+def save(name,obj):
+    with tempfile.NamedTemporaryFile(mode='w',dir=CONFIG,delete=False) as f:
+        obj.write(f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name,CONFIG/name)
+
+def profiles(settings):
+    for alias,number in settings['accounts'].items():
+        print(f'  {alias:24} {number}')
+    if not settings['accounts']:
+        print('No accounts.')
+
+def secret(label):
+    value=getpass.getpass(label+': ').strip()
+    if not value:
+        raise ValueError()
+    return value
+
+def change(action):
+    settings=read('settings')
+    keys=read('credentials')
+    if set(settings['accounts'])!=set(keys.sections()):
+        print('Profile mismatch. Check config/settings and config/credentials.')
+        return
+    if action in ('3','4','5','6'):
+        profiles(settings)
+        if action=='3' or not settings['accounts']:
+            return
+        alias=input('Profile alias: ').strip()
+        if alias not in settings['accounts']:
+            print('Unknown profile.')
+            return
+        if action=='6':
+            compose('exec','-T','bot','python','-c',
+                    'import boto3,os,sys; os.environ["AWS_SHARED_CREDENTIALS_FILE"]="/app/config/credentials"; '
+                    's=boto3.Session(profile_name=sys.argv[1],region_name="us-east-1"); '
+                    'actual=s.client("sts").get_caller_identity()["Account"]; '
+                    'sys.exit("Account mismatch") if actual!=sys.argv[2] else print("Verified:",actual,"Regions:",len(s.client("lightsail").get_regions()["regions"]))',
+                    alias,settings['accounts'][alias])
+            return
+    running=bool(compose('ps','--status','running','-q','bot',capture=True).strip())
+    if running and input('Restart interrupts active jobs. Continue [y/N]? ').lower()!='y':
+        return
+    if action=='2':
+        subprocess.run([sys.executable,'setup.py','add'],check=True)
+    elif action=='4':
+        print('Only removes local profile. AWS resources and IAM keys remain active.')
+        if input('Type REMOVE '+alias+' to confirm: ')!='REMOVE '+alias:
+            return
+        del settings['accounts'][alias]
+        del keys[alias]
+        save('settings',settings)
+        save('credentials',keys)
+    elif action=='5':
+        access=secret('New access key ID')
+        key=secret('New secret access key')
+        session=getpass.getpass('AWS Session Token: ').strip() if access.startswith('ASIA') else ''
+        try:
+            actual=resolve(access,key,session)
+        except IdentityError as error:
+            print(error)
+            return
+        if actual!=settings['accounts'][alias]:
+            print('Different AWS account. Existing credentials unchanged.')
+            return
+        keys[alias].clear()
+        keys[alias].update(aws_access_key_id=access,aws_secret_access_key=key)
+        if session:
+            keys[alias]['aws_session_token']=session
+        save('credentials',keys)
+    elif action=='12':
+        token=secret('New Telegram token')
+        if ':' not in token:
+            raise ValueError()
+        settings['bot']['token']=token
+        save('settings',settings)
+    elif action=='13':
+        limit=int(input('Max instances per account per region: '))
+        if limit<1:
+            raise ValueError()
+        settings['bot']['limit']=str(limit)
+        save('settings',settings)
+    print('Saved locally.')
+    if running:
+        compose('restart','bot')
+    else:
+        print('Bot remains offline. Use option 8 to start.')
+
+def run(action):
+    commands={'7':['ps','-a'],'8':['up','-d','bot'],'9':['stop','bot'],
+              '10':['restart','bot'],'11':['logs','--tail','80','bot']}
+    if action=='1':
+        subprocess.run(['sh','install.sh'],check=True)
+    elif action in commands:
+        compose(*commands[action])
+    elif action=='14':
+        print('Removes Compose service and shortcut. Keeps source, config, data and AWS resources.')
+        if input('Type UNINSTALL: ')=='UNINSTALL':
+            compose('down')
+            if LINK.is_symlink() and LINK.resolve()==ROOT/'awsbot':
+                LINK.unlink()
+            print('Service removed. Reinstall with sh install.sh in',ROOT)
+            return True
+    elif action in ('2','3','4','5','6','12','13'):
+        if not (CONFIG/'settings').exists():
+            print('Install first with option 1.')
+        else:
+            change(action)
+    else:
+        print('Unknown choice.')
+
+if __name__=='__main__':
+    os.chdir(ROOT)
+    os.umask(0o077)
+    if os.getuid()!=ROOT.stat().st_uid:
+        sys.exit('Use the project directory owner account.')
+    if sys.argv[1:]==['--link']:
+        link()
+        sys.exit()
+    with open('.menu.lock','a') as lock:
+        try:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit('Menu already open.')
+        while True:
+            try:
+                print(MENU)
+                choice=input('Select: ').strip()
+                if choice=='0' or run(choice):
+                    break
+            except (KeyboardInterrupt,EOFError):
+                print('Exited. Check service status if interrupted.')
+                break
+            except (ValueError,configparser.Error,KeyError):
+                print('Invalid input or configuration. Check the profile and settings.')
+            except (OSError,subprocess.CalledProcessError) as exc:
+                print('Operation failed:',type(exc).__name__,'Check Docker, files and service status.')
