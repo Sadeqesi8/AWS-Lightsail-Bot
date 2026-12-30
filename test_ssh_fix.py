@@ -17,14 +17,6 @@ class Login(TestCase):
             f.chmod(0o600)
             pub=subprocess.check_output(['ssh-keygen','-y','-P','','-f',str(f)]).strip()
             self.assertEqual(pub,key.public_key().public_bytes(ser.Encoding.OpenSSH,ser.PublicFormat.OpenSSH))
-            script=ssh.launch('random-test-value',pub.decode())
-            subprocess.run(['bash','-n'],input=script,text=True,check=True)
-            self.assertNotIn('random-test-value',script)
-            import crypt
-            value=base64.b64decode(re.search("printf '%s' '([^']+)'",script)[1]).decode().strip()
-            user,hashed=value.split(':')
-            self.assertEqual(user,'ubuntu')
-            self.assertEqual(crypt.crypt('random-test-value',hashed),hashed)
     def test_all(self):
         for mode in ('ipv4','ipv6','dualstack'):
             for r in bot.initial_rules('all',mode):

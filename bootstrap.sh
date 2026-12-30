@@ -3,9 +3,16 @@ set -euo pipefail
 main() {
     umask 077
     local dest="${HOME:?}/lightsail"
-    if [[ -e "$dest" || -L "$dest" ]]; then
-        echo "Existing $dest detected. Nothing changed. Use awsbot for management." >&2
-        exit 1
+    local update=no
+    if [[ ${1:-} == --update ]]; then
+        dest=${2:?Missing install directory}
+    fi
+    if [[ -e "$dest" || -L "$dest" || ${1:-} == --update ]]; then
+        [[ -f "$dest/config/settings" && -f "$dest/awsbot" && ! -L "$dest" ]] || {
+            echo "Unrecognized installation. Nothing changed." >&2
+            exit 1
+        }
+        update=yes
     fi
     if [[ ! -t 0 ]]; then
         echo 'Use an interactive terminal for setup.' >&2
@@ -20,6 +27,10 @@ main() {
     for f in install.sh awsbot bot.py setup.py compose.yaml; do
         [[ -s "$tmp/project/$f" ]] || { echo "Missing $f" >&2; exit 1; }
     done
+    if [[ $update == yes ]]; then
+        python3 -I "$tmp/project/update.py" "$dest"
+        return
+    fi
     mv -Tn "$tmp/project" "$dest"
     [[ ! -e "$tmp/project" ]] || exit 1
     rm -rf -- "$tmp"
@@ -27,4 +38,4 @@ main() {
     echo "Installing in $dest. To resume after interruption: sh \"$dest/install.sh\""
     sh "$dest/install.sh"
 }
-main
+main "$@"

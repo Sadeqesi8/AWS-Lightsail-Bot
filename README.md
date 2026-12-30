@@ -26,13 +26,13 @@
 - **ساخت سرور** — ریجن، ناحیهٔ دسترسی، سیستم‌عامل، پلن و نوع شبکه را انتخاب کنید. برای ساخت مجدد با تنظیمات مشابه، قالب ذخیره کنید.
 - **مدیریت سرور** — سرور را روشن، خاموش، ری‌استارت یا حذف کنید، اسنپ‌شات بگیرید و مشخصات پردازنده، حافظه، دیسک و آدرس‌های IP را ببینید.
 - **شبکه و فایروال** — قوانین ورودی IPv4 و IPv6 را مدیریت کنید. برای تغییر IP عمومی پویا، ربات سرور را متوقف و دوباره روشن می‌کند. این کار اتصال را موقتاً قطع می‌کند.
-- **ورود SSH** — کلید بسازید یا برای سرورهای استاندارد Ubuntu ورود با رمز را انتخاب کنید. ربات رمز را به‌صورت اسپویلر در پیام خصوصی مالک می‌فرستد.
+- **ورود با کلید SSH** — کلید جدید بسازید یا کلید موجود را انتخاب کنید. ربات فایل خصوصی کلید جدید را فقط برای مالک می‌فرستد و رمز ورود تولید نمی‌کند.
 - **پایش و هشدار** — وضعیت API هر حساب هر پنج دقیقه بررسی می‌شود. پس از سه خطای متوالی و هنگام برقراری مجدد ارتباط، مالک پیام دریافت می‌کند.
 - **هزینه و سهمیه** — هزینهٔ ماه جاری حساب تا پایان روز قبل را ببینید و هشدار بودجه تنظیم کنید. بخش سهمیه، مقادیر پیش‌فرض و اعمال‌شدهٔ vCPU در EC2 را جدا از ظرفیت Lightsail نمایش می‌دهد.
 
 ### نصب با یک دستور
 
-روی سرور Ubuntu یا Debian در ترمینال Bash با کاربر root و با دسترسی به curl و tar اجرا کنید. نصب‌کننده کد را در پوشهٔ <code>~/lightsail</code> قرار می‌دهد. اگر این مسیر وجود داشته باشد، بدون تغییر فایل‌ها متوقف می‌شود.
+روی سرور Ubuntu یا Debian در ترمینال Bash با کاربر root و با دسترسی به curl و tar اجرا کنید. نصب‌کننده کد را در پوشهٔ <code>~/lightsail</code> قرار می‌دهد. برای نصب موجود، همان دستور را با کاربر نصب اجرا کنید. برای به‌روزرسانی‌های بعدی گزینهٔ ۱۵ منوی <code>awsbot</code> را انتخاب کنید. هنگام به‌روزرسانی، ربات برای مدت کوتاهی از دسترس خارج می‌شود.
 
 </div>
 
@@ -46,7 +46,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Sadeqesi8/AWS-Lightsail-Bot/
 
 [راهنمای کامل نصب، تنظیم دسترسی‌ها و مدیریت ربات](GUIDE.fa.md) · [نمونهٔ مجوزهای IAM](iam.json)
 
-**حریم خصوصی** — کلیدهای خصوصی جدید بدون رمز فایل ارسال می‌شوند. اسپویلر تلگرام فقط متن را پنهان می‌کند. اطلاعات ورود را در جای امن نگه دارید و پوشه‌های تنظیمات و داده‌ها را در گیت‌هاب منتشر نکنید.
+**حریم خصوصی** — کلیدهای خصوصی جدید بدون رمز فایل ارسال می‌شوند. اطلاعات ورود را در جای امن نگه دارید و پوشه‌های تنظیمات و داده‌ها را در گیت‌هاب منتشر نکنید.
 
 </div>
 
@@ -64,13 +64,13 @@ Run this bot on your own host to manage Linux instances across multiple AWS Ligh
 - **Instance creation** — Select a region, Availability Zone, OS image, plan and network type. Save common settings as reusable launch templates.
 - **Server management** — Start, stop, reboot or delete instances, create snapshots and inspect CPU, memory, storage and IP addresses.
 - **Networking** — Manage inbound IPv4 and IPv6 rules. Refresh a dynamic public IP with a stop and start cycle that briefly interrupts connectivity.
-- **SSH access** — Generate SSH keys or configure password login on supported Ubuntu images. The owner receives each generated password in a private Telegram message with spoiler formatting.
+- **SSH keys** — Create a new key pair or select an existing one. Only the owner receives the new private key file. The bot does not generate login passwords.
 - **Monitoring** — Check API access every five minutes. Notify the owner after three consecutive failures and again when access recovers.
 - **Costs and quotas** — View account spending through yesterday, configure budget alerts and compare default and applied EC2 vCPU quotas. EC2 quotas do not indicate available Lightsail capacity.
 
 ### One-command installation
 
-Run this in an interactive Bash terminal as root on Ubuntu or Debian with curl and tar installed. The [installer](bootstrap.sh) downloads the main branch into `~/lightsail` and stops if the path already exists. Review the [sample IAM policy](iam.json) and prepare your bot token, numeric owner ID and IAM credentials.
+Run this in an interactive Bash terminal as root on Ubuntu or Debian with curl and tar installed. The [installer](bootstrap.sh) downloads the main branch into `~/lightsail` and updates an existing installation there. Run as the original installer account. Future updates are available through option 15 in `awsbot`. Updates briefly restart the bot. Review the [sample IAM policy](iam.json) and prepare your bot token, numeric owner ID and IAM credentials.
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Sadeqesi8/AWS-Lightsail-Bot/main/bootstrap.sh)
@@ -78,7 +78,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Sadeqesi8/AWS-Lightsail-Bot/
 
 Follow the prompts, send `/start` in a private chat with the bot and run `awsbot` on the host to manage accounts. See the [Persian operations guide](GUIDE.fa.md) for configuration and troubleshooting.
 
-**Credential handling** — New private key files have no passphrase. Telegram spoilers only hide text visually. Store credentials securely and keep `config/`, `data/` and private keys out of Git.
+**Credential handling** — New private key files have no passphrase. Store credentials securely and keep `config/`, `data/` and private keys out of Git.
 
 ---
 

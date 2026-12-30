@@ -880,19 +880,6 @@ class Server(Resource):
         menu("\n".join(lines))
 
 
-def ssh_message(label,name,password,instance=None):
-    lines=["🔐 <b>SSH</b> • "+escape(label),
-           "Server: <code>"+escape(name)+"</code>"]
-    if instance is None:
-        lines.append("در انتظار ساخت • تأیید راه‌اندازی را جداگانه بررسی کن.")
-    else:
-        addresses=[instance.get("publicIpAddress"),*(instance.get("ipv6Addresses") or [])]
-        lines.extend("IP: <code>"+escape(ip)+"</code>" for ip in addresses if ip)
-    lines.extend(["User: <code>ubuntu</code>", "Port: <code>22</code>",
-                  "Password: <tg-spoiler>"+escape(password)+"</tg-spoiler>"])
-    return "\n".join(lines)
-
-
 class Wizard(Resource):
     def os_list(self, zone):
         images = pages(self.c.get_blueprints, "blueprints")
@@ -968,7 +955,6 @@ class Wizard(Resource):
             from cryptography.hazmat.primitives import serialization as ser
             from paramiko import RSAKey
             private=ser.load_ssh_private_key(file.getvalue(),None)
-            generated["public"]=private.public_key().public_bytes(ser.Encoding.OpenSSH,ser.PublicFormat.OpenSSH).decode()
             generated["key"]=RSAKey(key=private)
         file.name = name + ".pem"
         sent = bot.send_document(
@@ -983,7 +969,7 @@ class Wizard(Resource):
         return name
 
     def choose(self, plan, key):
-        items = [("پیش‌فرض AWS • انتخاب ورود در مرحله بعد برای Ubuntu", P(self.name, plan, key, None))]
+        items = [("پیش‌فرض AWS • فقط کلید SSH", P(self.name, plan, key, None))]
         for path in sorted(Path("config").glob("*.sh")):
             items.append((path.name, P(self.name, plan, key, path)))
         menu(self.label + " | اسکریپت راه‌اندازی", items)
@@ -991,7 +977,7 @@ class Wizard(Resource):
     def name(self, plan, key, path):
         ask("نام سرور یا چند نام با فاصله (حداکثر ۵)", P(self.review, plan, key, path))
 
-    def review(self, plan, key, path, text, auth=None):
+    def review(self, plan, key, path, text):
         zone, image, b, mode = plan
         names = text.split()
         if (
@@ -1006,20 +992,7 @@ class Wizard(Resource):
                 "نام‌ها باید متمایز و ۲ تا ۶۲ حرف انگلیسی یا عدد باشند. خط تیره در وسط مجاز است."
             )
         require(self.a,3)
-        if not is_owner():
-            auth="key"
-        ubuntu = image.lower().startswith("ubuntu")
-        if auth is None and ubuntu and not path:
-            menu("🔐 ورود به Ubuntu | "+text+
-                 "\nدر حالت‌های دارای پسورد، رمز هر سرور در پیام خصوصی مالک به شکل اسپویلر ارسال می‌شود. کلید بازیابی را نگه دار."+
-                 "\nدر حالت فقط پسورد، کلید پس از تست موفق رمز غیرفعال می‌شود. بررسی نیازمند GetInstanceAccessDetails و اتصال SSH از میزبان ربات است.",
-                 [(ssh_setup.MODES[m],P(self.review,plan,key,path,text,m)) for m in ("both","key","password")],
-                 remember=False)
-            return
-        auth=auth or "key"
-        if auth!="key" and (not ubuntu or path):
-            raise Notice("برای ساخت با رمز، Ubuntu و اسکریپت پیش‌فرض را انتخاب کن.")
-        submit=P(self.create,auth=auth)
+        submit=self.create
         args = dict(
             instanceNames=names,
             availabilityZone=zone,
@@ -1031,11 +1004,7 @@ class Wizard(Resource):
             args["userData"] = path.read_text()
         title = f"{self.label} • {zone}\n{text}\n{image} | {b['bundleId']} | {mode}\nSSH: {key or 'کلید جدید مشترک'}\nScript: {path or '—'}\nهزینه پایه مجموع: ${len(names) * b['price']:.2f}/ماه\nقوانین اولیه فایروال AWS اعمال می‌شود. توقف هزینه را قطع نمی‌کند."
         title+="\nسقف ربات برای همین ریجن اعمال می‌شود."
-        title+="\nSSH Login: "+ssh_setup.MODES[auth]
-        if auth!="key":
-            title+="\n⚠️ پورت ۲۲ عمومی است. بعد از ساخت، دسترسی را به IP خودت محدود کن."
-        elif path:
-            title+="\nاسکریپت سفارشی انتخاب شده. تنظیم خودکار پسورد انجام نمی‌شود."
+        title+="\n🔑 ورود با کلید SSH"
         if not is_owner():
             title+="\nفایل کلید فقط برای مالک ربات ارسال می‌شود."
         menu(
@@ -1090,17 +1059,12 @@ class Wizard(Resource):
                 )
         menu(self.label + " | قالب‌های ذخیره‌شده", options)
 
-    def create(self, args, key, policy=None, auth="key"):
+    def create(self, args, key, policy=None):
         require(self.a,3)
-        if not is_owner() and (auth!="key" or key or "userData" in args):
+        if not is_owner() and (key or "userData" in args):
             raise Notice("این روش ساخت فقط برای مالک فعال است.")
         audit(self.a,"create",str(args["instanceNames"]))
         args=dict(args)
-        passwords={}
-        receipts={}
-        if auth not in ssh_setup.MODES or (auth!="key" and
-            ("userData" in args or not args["blueprintId"].lower().startswith("ubuntu"))):
-            raise Notice("حالت ورود معتبر نیست.")
         if not zone_matches(self.r,args.get("availabilityZone")):
             raise Notice("ناحیه با ریجن مقصد تطابق ندارد. دوباره انتخاب کن.")
         with exclusive("create/" + self.a):
@@ -1109,35 +1073,20 @@ class Wizard(Resource):
                 raise Notice("سقف تعداد سرورها در این ریجن رد می‌شود.")
             generated={}
             args["keyPairName"] = key or self.new_key(generated=generated)
-            batches=[]
-            if auth=="key":
-                batches.append(args)
-            else:
-                for name in args["instanceNames"]:
-                    passwords[name],script=ssh_setup.prepare(generated.get("public"))
-                    try:
-                        receipts[name]=bot.send_message(
-                            owner,ssh_message(self.label,name,passwords[name]),
-                            parse_mode="HTML",disable_notification=True
-                        ).message_id
-                    except Exception:
-                        raise Notice("ارسال اطلاعات SSH به مالک تأیید نشد. درخواست ساخت ارسال نشد.") from None
-                    batches.append(dict(args,instanceNames=[name],userData=script))
-            for batch in batches:
-                try:
-                    require(self.a,3)
-                    reply=self.c.create_instances(**batch)
-                    for op in reply["operations"]:
-                        if op["status"]=="Failed":
-                            error=ClientError({"Error":{"Code":op.get("errorCode","Failed"),"Message":op.get("errorDetails","")}},"CreateInstances")
-                            error.aws_context=(self.a,self.r,"lightsail","CreateInstances")
-                            raise error
-                except Exception as error:
-                    if isinstance(error,ClientError) and error.response.get("Error",{}).get("Code") in ("AccessDenied","AccessDeniedException","UnauthorizedOperation"):
-                        with denial_lock:
-                            creation_denials[denial_key(self.a,self.r)]=time.monotonic()+900
-                    code=monitoring.report(error,is_owner())
-                    raise Notice("ساخت کامل نشد. ممکن است بخشی از سرورها ساخته شده باشند. قبل از تکرار فهرست را بررسی کن. "+code) from None
+            try:
+                require(self.a,3)
+                reply=self.c.create_instances(**args)
+                for op in reply["operations"]:
+                    if op["status"]=="Failed":
+                        error=ClientError({"Error":{"Code":op.get("errorCode","Failed"),"Message":op.get("errorDetails","")}},"CreateInstances")
+                        error.aws_context=(self.a,self.r,"lightsail","CreateInstances")
+                        raise error
+            except Exception as error:
+                if isinstance(error,ClientError) and error.response.get("Error",{}).get("Code") in ("AccessDenied","AccessDeniedException","UnauthorizedOperation"):
+                    with denial_lock:
+                        creation_denials[denial_key(self.a,self.r)]=time.monotonic()+900
+                code=monitoring.report(error,is_owner())
+                raise Notice("ساخت کامل نشد. ممکن است بخشی از سرورها ساخته شده باشند. قبل از تکرار فهرست را بررسی کن. "+code) from None
         render(self.label + " | درخواست ثبت شد. منتظر راه‌اندازی…", None)
         completed = []
         for n in args["instanceNames"]:
@@ -1167,18 +1116,7 @@ class Wizard(Resource):
                     status = "درخواست فایروال ثبت شد."
                 except Exception as err:
                     status = "⚠️ اعمال کامل فایروال تأیید نشد. قوانین فعال را بررسی کن.\n"+monitoring.report(err,is_owner())
-            if n in passwords:
-                try:
-                    bot.edit_message_text(ssh_message(self.label,n,passwords[n],x),
-                                          owner,receipts[n],parse_mode="HTML")
-                except Exception:
-                    status+="\nآدرس را از مشخصات سرور بردار. پیام رمز به‌روز نشد."
-                render(server.label+" | بررسی ورود با رمز…",None)
-                with exclusive(x["arn"]):
-                    current=server.read()
-                    outcome=ssh_setup.verify(self.c,current,passwords.pop(n),auth)
-                status=(status+"\n"+outcome).strip()
-            if "key" in generated and auth!="password" and is_owner():
+            if "key" in generated and is_owner():
                 render(server.label+" | بررسی ورود با کلید…",None)
                 status=(status+"\n"+ssh_setup.verify_key(self.c,server.read(),generated["key"])).strip()
             completed.append((server, x, status))

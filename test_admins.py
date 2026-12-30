@@ -135,7 +135,7 @@ class Grants(unittest.TestCase):
         bot.set_grant(456,'dev',3)
         bot.enter(456)
         wizard=bot.Wizard('dev','r')
-        for args,key,auth in [({},None,'both'),({},'other','key'),({'userData':'script'},None,'key')]:
+        for args,key in [({},'other'),({'userData':'script'},None)]:
             with self.assertRaises(bot.Notice):
-                wizard.create(args,key,auth=auth)
+                wizard.create(args,key)
         wizard.c.create_instances.assert_not_called()

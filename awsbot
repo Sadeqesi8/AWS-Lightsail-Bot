@@ -30,6 +30,7 @@ MENU = """
  12  Change Telegram bot token
  13  Set instance limit per account per region
  14  Uninstall service & shortcut
+ 15  Update from GitHub
   0  Exit
 """
 
@@ -146,6 +147,8 @@ def run(action):
         subprocess.run(['sh','install.sh'],check=True)
     elif action in commands:
         compose(*commands[action])
+    elif action=='15':
+        os.execlp('bash','bash',str(ROOT/'bootstrap.sh'),'--update',str(ROOT))
     elif action=='14':
         print('Removes Compose service and shortcut. Keeps source, config, data and AWS resources.')
         if input('Type UNINSTALL: ')=='UNINSTALL':
