@@ -80,6 +80,14 @@ Follow the prompts, send `/start` in a private chat with the bot and run `awsbot
 
 **Credential handling** — New private key files have no passphrase. Store credentials securely and keep `config/`, `data/` and private keys out of Git.
 
+## انتقال حساب‌های AWS | Account migration
+
+در منوی `awsbot` با گزینهٔ **۱۶** از حساب‌ها بکاپ رمزدار بگیرید. فایل را به میزبان جدید منتقل کنید و در نصب اولیه به‌جای نام حساب `/restore` را وارد کنید. برای ربات نصب‌شده گزینهٔ **۱۷** را بزنید. [راهنمای انتقال](GUIDE.fa.md#انتقال-حسابها)
+
+Use **16** in the host menu to encrypt AWS profiles with a new passphrase (12+ characters). Transfer the resulting file from `~/awsbot-backups/` over SSH. Enter `/restore` at the profile alias prompt during setup, or choose **17** on an existing installation. Enter the file path and password, review the profiles and type `RESTORE`. Existing aliases and account IDs are skipped. All new identities must pass AWS STS verification before saving. A running bot restarts.
+
+Only AWS aliases, account IDs, API keys and optional session tokens are included. Keep the passphrase separate. Telegram settings, admins, databases and SSH keys stay on their original host.
+
 ---
 
 <p align="center" dir="rtl">این پروژه به‌طور کامل با <b dir="ltr">ChatGPT astr6.3</b> توسعه داده شده است.</p>

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Host-side management for the Lightsail Telegram bot."""
 from identity import IdentityError, resolve
+import backup
 import configparser
 import fcntl
 import getpass
@@ -31,6 +32,8 @@ MENU = """
  13  Set instance limit per account per region
  14  Uninstall service & shortcut
  15  Update from GitHub
+ 16  Backup AWS accounts (encrypted)
+ 17  Restore AWS accounts (merge)
   0  Exit
 """
 
@@ -92,10 +95,17 @@ def change(action):
                     'sys.exit("Account mismatch") if actual!=sys.argv[2] else print("Verified:",actual,"Regions:",len(s.client("lightsail").get_regions()["regions"]))',
                     alias,settings['accounts'][alias])
             return
+    if action=='16':
+        backup.export(settings,keys)
+        return
     running=bool(compose('ps','--status','running','-q','bot',capture=True).strip())
     if running and input('Restart interrupts active jobs. Continue [y/N]? ').lower()!='y':
         return
-    if action=='2':
+    if action=='17':
+        count=backup.restore(settings,keys)
+        backup.persist(settings,keys,CONFIG)
+        print('Imported AWS accounts:',count)
+    elif action=='2':
         subprocess.run([sys.executable,'setup.py','add'],check=True)
     elif action=='4':
         print('Only removes local profile. AWS resources and IAM keys remain active.')
@@ -157,7 +167,7 @@ def run(action):
                 LINK.unlink()
             print('Service removed. Reinstall with sh install.sh in',ROOT)
             return True
-    elif action in ('2','3','4','5','6','12','13'):
+    elif action in ('2','3','4','5','6','12','13','16','17'):
         if not (CONFIG/'settings').exists():
             print('Install first with option 1.')
         else:
@@ -187,6 +197,8 @@ if __name__=='__main__':
             except (KeyboardInterrupt,EOFError):
                 print('Exited. Check service status if interrupted.')
                 break
+            except (backup.BackupError,IdentityError) as error:
+                print(error)
             except (ValueError,configparser.Error,KeyError):
                 print('Invalid input or configuration. Check the profile and settings.')
             except (OSError,subprocess.CalledProcessError) as exc:

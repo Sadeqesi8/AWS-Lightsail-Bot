@@ -32,6 +32,7 @@ export LC_ALL=C
 umask 022
 set --
 has python3 || set -- "$@" python3
+python3 -c "import cryptography" 2>/dev/null || set -- "$@" python3-cryptography
 has unzip || set -- "$@" unzip
 has curl || set -- "$@" curl
 [ -s /etc/ssl/certs/ca-certificates.crt ] || set -- "$@" ca-certificates
