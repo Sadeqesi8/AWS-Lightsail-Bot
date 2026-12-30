@@ -42,7 +42,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Sadeqesi8/AWS-Lightsail-Bot/
 
 <div dir="rtl">
 
-توکن ربات، شناسهٔ عددی مالک و اطلاعات AWS را فقط در ترمینال وارد کنید. بعد از نصب، در تلگرام <code>/start</code> و برای مدیریت روی سرور <code>awsbot</code> را اجرا کنید.
+نصب فقط توکن تلگرام و شناسهٔ عددی مالک را می‌پرسد. منو خودکار باز می‌شود. برای افزودن حساب AWS گزینهٔ ۲ و برای بازیابی کامل گزینهٔ ۱۷ را بزنید. بعد از نصب، در تلگرام <code>/start</code> و برای مدیریت روی سرور <code>awsbot</code> را اجرا کنید.
 
 [راهنمای کامل نصب، تنظیم دسترسی‌ها و مدیریت ربات](GUIDE.fa.md) · [نمونهٔ مجوزهای IAM](iam.json)
 
@@ -76,17 +76,17 @@ Run this in an interactive Bash terminal as root on Ubuntu or Debian with curl a
 bash <(curl -fsSL https://raw.githubusercontent.com/Sadeqesi8/AWS-Lightsail-Bot/main/bootstrap.sh)
 ```
 
-Follow the prompts, send `/start` in a private chat with the bot and run `awsbot` on the host to manage accounts. See the [Persian operations guide](GUIDE.fa.md) for configuration and troubleshooting.
+Enter only the Telegram token and numeric owner ID. The host menu opens automatically. Choose **2** to add AWS accounts or **17** to restore. Then send `/start` in a private chat with the bot and run `awsbot` on the host to manage accounts. See the [Persian operations guide](GUIDE.fa.md) for configuration and troubleshooting.
 
 **Credential handling** — New private key files have no passphrase. Store credentials securely and keep `config/`, `data/` and private keys out of Git.
 
-## انتقال حساب‌های AWS | Account migration
+## بکاپ و بازیابی | Backup and recovery
 
-در منوی `awsbot` با گزینهٔ **۱۶** از حساب‌ها بکاپ رمزدار بگیرید. فایل را به میزبان جدید منتقل کنید و در نصب اولیه به‌جای نام حساب `/restore` را وارد کنید. برای ربات نصب‌شده گزینهٔ **۱۷** را بزنید. [راهنمای انتقال](GUIDE.fa.md#انتقال-حسابها)
+گزینهٔ **۱۶** از تنظیمات و داده‌های ربات بکاپ رمزدار می‌گیرد. فایل را با نام `restore.awsbot` در پوشهٔ خانگی کاربر نصب در مقصد قرار دهید. گزینهٔ **۱۷** با دریافت رمز، تمام داده‌های ربات مقصد از جمله توکن و مالک را جایگزین می‌کند. [راهنمای انتقال](GUIDE.fa.md#انتقال-حسابها)
 
-Use **16** in the host menu to encrypt AWS profiles with a new passphrase (12+ characters). Transfer the resulting file from `~/awsbot-backups/` over SSH. Enter `/restore` at the profile alias prompt during setup, or choose **17** on an existing installation. Enter the file path and password, review the profiles and type `RESTORE`. Existing aliases and account IDs are skipped. All new identities must pass AWS STS verification before saving. A running bot restarts.
+**16** briefly stops a running bot and writes an encrypted snapshot of `config/` and `data/` to `~/awsbot-backups/` (128 MiB archive limit). Save the password separately. Stop the original bot before switching hosts. Upload the file via SFTP as `~/restore.awsbot` on the destination. Select **17** or run `awsbot restore`. Only the backup password is requested. This replaces the Telegram token, owner, AWS credentials, permissions and database. A running service is recreated. The previous directories remain locally in a private, unencrypted `.before-restore-*` directory. Host files outside those mounts and Telegram-hosted SSH documents are not copied.
 
-Only AWS aliases, account IDs, API keys and optional session tokens are included. Keep the passphrase separate. Telegram settings, admins, databases and SSH keys stay on their original host.
+**18** and **19** export and merge AWS accounts only, including older account backups. These keep destination Telegram settings and skip existing aliases and account IDs.
 
 ---
 

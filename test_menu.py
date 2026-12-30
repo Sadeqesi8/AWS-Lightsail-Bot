@@ -53,3 +53,10 @@ class MenuTests(unittest.TestCase):
         self.choose('13','33')
         self.assertEqual(self.m['read']('settings')['bot']['limit'],'33')
         self.assertEqual(self.m['compose'].call_count,1)
+
+    def test_full_paths(self):
+        self.assertIn(str(Path.home()/'restore.awsbot'),self.m['MENU'])
+        self.assertIn(str(Path.home()/'awsbot-backups'),self.m['MENU'])
+        with patch('full_backup.restore') as load:
+            self.choose('17')
+            load.assert_called_once_with(self.m['compose'])

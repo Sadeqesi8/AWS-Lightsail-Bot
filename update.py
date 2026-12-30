@@ -9,7 +9,7 @@ import tempfile
 import time
 
 FILES = """awsbot bootstrap.sh install.sh update.py bot.py core.py extras.py identity.py
-monitoring.py backup.py setup.py ssh_setup.py requirements.txt Dockerfile .dockerignore""".split()
+monitoring.py full_backup.py backup.py setup.py ssh_setup.py requirements.txt Dockerfile .dockerignore""".split()
 
 def docker(*args, capture=False):
     return subprocess.run(["docker",*args],check=True,text=True,

@@ -83,9 +83,9 @@ mkdir -p config data
 docker compose build bot
 if [ ! -f config/settings ]; then
     [ ! -e config/credentials ] || fail 'Partial existing configuration. Check config before continuing.'
-    python3 setup.py
+    python3 setup.py --telegram-only
 fi
-[ -s config/credentials ] || fail 'Missing credentials.'
+[ -f config/credentials ] || fail 'Missing credentials.'
 if [ ! -e .env ]; then
     printf 'BOT_UID=%s\nBOT_GID=%s\n' "$(id -u)" "$(id -g)" > .env
 fi
@@ -95,3 +95,6 @@ docker compose up -d --no-build
 docker compose ps
 [ -n "$(docker compose ps --status running -q bot)" ] || fail 'Bot not running. Check docker compose logs --tail 80 bot.'
 echo 'Bot container running. Open awsbot for management.'
+if [ "${1:-}" != --from-menu ]; then
+    exec python3 awsbot
+fi

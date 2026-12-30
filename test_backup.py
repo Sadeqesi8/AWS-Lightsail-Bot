@@ -69,7 +69,7 @@ class Transfer(unittest.TestCase):
         menu.update(CONFIG=self.root,compose=MagicMock(return_value='running'))
         backup.persist(self.settings,self.keys,self.root)
         with patch('identity.resolve',return_value='111111111111'), patch('getpass.getpass',return_value=self.password), patch('builtins.input',side_effect=['y',str(self.file),'RESTORE']):
-            menu['run']('17')
+            menu['run']('19')
         menu['compose'].assert_called_with('restart','bot')
         self.assertIn('first',menu['read']('credentials'))
 

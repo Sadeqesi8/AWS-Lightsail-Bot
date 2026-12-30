@@ -2,6 +2,7 @@
 """Host-side management for the Lightsail Telegram bot."""
 from identity import IdentityError, resolve
 import backup
+import full_backup
 import configparser
 import fcntl
 import getpass
@@ -14,7 +15,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 LINK = (Path('/usr/local/bin') if os.getuid()==0 else Path.home()/'.local/bin')/'awsbot'
 CONFIG = Path('config')
-MENU = """
+MENU = f"""
   AWSBOT  |  Lightsail Manager
   -----------------------------
   1  Install / rebuild bot
@@ -32,8 +33,10 @@ MENU = """
  13  Set instance limit per account per region
  14  Uninstall service & shortcut
  15  Update from GitHub
- 16  Backup AWS accounts (encrypted)
- 17  Restore AWS accounts (merge)
+ 16  Full backup (brief stop) -> {Path.home()}/awsbot-backups/
+ 17  Full restore (REPLACE bot data) <- upload as {Path.home()}/restore.awsbot
+ 18  Backup AWS accounts only -> {Path.home()}/awsbot-backups/
+ 19  Restore AWS accounts only (merge)
   0  Exit
 """
 
@@ -95,13 +98,13 @@ def change(action):
                     'sys.exit("Account mismatch") if actual!=sys.argv[2] else print("Verified:",actual,"Regions:",len(s.client("lightsail").get_regions()["regions"]))',
                     alias,settings['accounts'][alias])
             return
-    if action=='16':
+    if action=='18':
         backup.export(settings,keys)
         return
     running=bool(compose('ps','--status','running','-q','bot',capture=True).strip())
     if running and input('Restart interrupts active jobs. Continue [y/N]? ').lower()!='y':
         return
-    if action=='17':
+    if action=='19':
         count=backup.restore(settings,keys)
         backup.persist(settings,keys,CONFIG)
         print('Imported AWS accounts:',count)
@@ -153,8 +156,12 @@ def change(action):
 def run(action):
     commands={'7':['ps','-a'],'8':['up','-d','bot'],'9':['stop','bot'],
               '10':['restart','bot'],'11':['logs','--tail','80','bot']}
-    if action=='1':
-        subprocess.run(['sh','install.sh'],check=True)
+    if action=='16':
+        full_backup.snapshot(compose)
+    elif action=='17':
+        full_backup.restore(compose)
+    elif action=='1':
+        subprocess.run(['sh','install.sh','--from-menu'],check=True)
     elif action in commands:
         compose(*commands[action])
     elif action=='15':
@@ -167,7 +174,7 @@ def run(action):
                 LINK.unlink()
             print('Service removed. Reinstall with sh install.sh in',ROOT)
             return True
-    elif action in ('2','3','4','5','6','12','13','16','17'):
+    elif action in ('2','3','4','5','6','12','13','18','19'):
         if not (CONFIG/'settings').exists():
             print('Install first with option 1.')
         else:
@@ -188,9 +195,17 @@ if __name__=='__main__':
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             sys.exit('Menu already open.')
+        if sys.argv[1:]==['restore']:
+            try:
+                full_backup.restore(compose)
+            except backup.BackupError as error:
+                sys.exit(str(error))
+            sys.exit()
         while True:
             try:
                 print(MENU)
+                if (CONFIG/'credentials').is_file() and not (CONFIG/'credentials').stat().st_size:
+                    print('No AWS accounts yet. Choose 2 to add one or 17 to restore a full backup.')
                 choice=input('Select: ').strip()
                 if choice=='0' or run(choice):
                     break

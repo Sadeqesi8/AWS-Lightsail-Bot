@@ -40,3 +40,17 @@ class Tests(unittest.TestCase):
             client.return_value.get_caller_identity.return_value={'Account':'012345678901'}
             exec(identity.PROBE,{})
             output.assert_called_once_with('012345678901')
+
+    def test_telegram_only_install(self):
+        with patch('sys.argv',['setup.py','--telegram-only']), patch('builtins.input',side_effect=['123']) as ask, patch('getpass.getpass',side_effect=['9:example']) as secret, patch('identity.resolve') as sts:
+            runpy.run_path(str(self.script))
+        ask.assert_called_once()
+        secret.assert_called_once()
+        sts.assert_not_called()
+        self.assertEqual(Path('config/credentials').read_bytes(),b'')
+        settings = Path('config/settings').read_text()
+        self.assertIn('owner = 123', settings)
+        self.assertIn('limit = 20', settings)
+        self.assertIn('[accounts]', settings)
+        self.add(first=False)
+        self.assertIn('one = 012345678901',Path('config/settings').read_text())
